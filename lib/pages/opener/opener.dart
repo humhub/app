@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:humhub/l10n/generated/app_localizations.dart';
@@ -15,6 +17,7 @@ import 'package:humhub/util/notifications/channel.dart';
 import 'package:humhub/util/openers/opener_controller.dart';
 import 'package:humhub/util/openers/universal_opener_controller.dart';
 import 'package:humhub/util/providers.dart';
+import 'package:humhub/util/push/register_token_plugin.dart';
 import 'package:humhub/util/storage_service.dart';
 import 'package:loggy/loggy.dart';
 import 'package:rive/rive.dart' as rive;
@@ -184,19 +187,23 @@ class OpenerPageState extends ConsumerState<OpenerPage> with SingleTickerProvide
                                     },
                                     onDeleteNetwork: (manifest, isLast) async {
                                       logInfo('User deleted network: ${manifest.name}');
+                                      final headers = ref.read(humHubProvider).customHeaders;
                                       ref.watch(humHubProvider.notifier).removeHistory(manifest);
 
-                                      HeadlessBackgroundRequest(
-                                        postUrl: '${manifest.startUrl}/user/auth/logout',
-                                        targetUrl: manifest.startUrl,
-                                        headers: ref.watch(humHubProvider).customHeaders,
-                                      ).execute();
+                                      // Unregister the push token first: the logout alone does not remove it (#373).
+                                      unawaited(unregisterPushToken(manifest.startUrl, headers: headers).whenComplete(() {
+                                        HeadlessBackgroundRequest(
+                                          postUrl: '${manifest.startUrl}/user/auth/logout',
+                                          targetUrl: manifest.startUrl,
+                                          headers: headers,
+                                        ).execute();
 
-                                      HeadlessBackgroundRequest(
-                                        postUrl: '${manifest.startUrl}index.php?r=user%2Fauth%2Flogout',
-                                        targetUrl: manifest.startUrl,
-                                        headers: ref.watch(humHubProvider).customHeaders,
-                                      ).execute();
+                                        HeadlessBackgroundRequest(
+                                          postUrl: '${manifest.startUrl}/index.php?r=user%2Fauth%2Flogout',
+                                          targetUrl: manifest.startUrl,
+                                          headers: headers,
+                                        ).execute();
+                                      }));
 
                                       if (isLast) {
                                         ref.watch(searchBarVisibilityNotifier.notifier).toggleVisibility();
