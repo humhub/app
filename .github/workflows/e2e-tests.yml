@@ -10,6 +10,9 @@ name: e2e-tests
 on:
   workflow_call:
   workflow_dispatch:
+  # TEMP: run on every push while developing the test; remove before merging.
+  push:
+    branches: [173-ios-link-opens-safari]
 
 permissions:
   contents: read

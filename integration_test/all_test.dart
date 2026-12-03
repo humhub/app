@@ -4,6 +4,7 @@ import 'file_upload_test.dart' as file_upload;
 import 'login_test.dart' as login;
 import 'push_notification_test.dart' as push_notification;
 import 'trusted_navigation_test.dart' as trusted_navigation;
+import 'universal_link_test.dart' as universal_link;
 
 /// All tests in one app build and launch, which saves rebuilding the app for
 /// every file on iOS (scripts/e2e/run_ios.sh). Each test still starts from a
@@ -15,4 +16,5 @@ void main() {
   login.main();
   push_notification.main();
   trusted_navigation.main();
+  universal_link.main();
 }

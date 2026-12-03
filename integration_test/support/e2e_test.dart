@@ -18,7 +18,7 @@ const _testTimeout = Timeout(Duration(minutes: 6));
 /// The screenshot is taken on the host (`adb screencap`, `simctl io screenshot`),
 /// so it includes the WebView. The failing state is kept on screen for a moment
 /// before rethrowing.
-void e2eTest(String description, WidgetTesterCallback body) {
+void e2eTest(String description, WidgetTesterCallback body, {bool skip = false}) {
   testWidgets(description, (tester) async {
     // ignore: avoid_print
     print('$_testStartMarker${_slug(description)}');
@@ -36,7 +36,7 @@ void e2eTest(String description, WidgetTesterCallback body) {
       // ignore: avoid_print
       print('$_testEndMarker${_slug(description)}');
     }
-  }, timeout: _testTimeout);
+  }, timeout: _testTimeout, skip: skip);
 }
 
 String _slug(String description) =>
