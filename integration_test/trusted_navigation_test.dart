@@ -17,6 +17,10 @@ void main() {
 
     await harness.webViewController.loadUrl(urlRequest: URLRequest(url: WebUri(E2eEnv.externalLinkPostUrl)));
     await harness.waitForUrl(tester, (url) => url.toString() == E2eEnv.externalLinkPostUrl);
+    await harness.waitForElement(tester, '.wall-entry');
+    await harness.expectNoErrorPage();
+    // The post's embed, i.e. the external content under test.
+    await harness.waitForElement(tester, 'iframe[src*="youtube"]');
 
     // Give embeds/previews time to load and misbehave.
     final deadline = DateTime.now().add(const Duration(seconds: 8));

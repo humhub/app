@@ -23,7 +23,7 @@ class SeedController extends Controller
     public const SPACE_NAME = 'E2E';
 
     /**
-     * Creates the E2E space with a post containing an external (YouTube) link,
+     * Creates the E2E space with a post embedding an external (YouTube) link,
      * owned by the given user, and prints the fixture URLs.
      */
     public function actionIndex(string $username)
@@ -35,6 +35,8 @@ class SeedController extends Controller
         if ($space === null) {
             $space = new Space();
             $space->name = self::SPACE_NAME;
+            // Space pages throw a TypeError without one (fixed in humhub/humhub#8818).
+            $space->description = 'E2E fixtures';
             $space->visibility = Space::VISIBILITY_REGISTERED_ONLY;
             $space->join_policy = Space::JOIN_POLICY_NONE;
             if (!$space->save()) {
@@ -43,9 +45,10 @@ class SeedController extends Controller
         }
 
         // humhub/app#368: posts with embedded external links must not pull the
-        // app's main webview away from the HumHub origin.
+        // app's main webview away from the HumHub origin. Only links in oEmbed
+        // syntax are embedded, as the editor writes them when a link is pasted.
         $post = new Post($space);
-        $post->message = 'E2E external link https://www.youtube.com/watch?v=jNQXAC9IVRw';
+        $post->message = 'E2E external link [https://www.youtube.com/watch?v=jNQXAC9IVRw](oembed:https://www.youtube.com/watch?v=jNQXAC9IVRw)';
         if (!$post->save()) {
             return $this->fail('Could not create post', $post->getErrors());
         }

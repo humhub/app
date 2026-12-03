@@ -18,6 +18,10 @@ import 'e2e_env.dart';
 export 'package:humhub/pages/opener/components/search_bar.dart' show openerUrlField, openerConnectButton;
 
 const _loginPath = '/user/auth/login';
+const _passwordPath = '/user/auth/password';
+
+/// Only in HumHub's error view (views/error/index.php).
+const _errorPageSelector = '.panel-body > .error';
 
 /// Boots the real app (as lib/main.dart does) from a clean state and drives
 /// it against the e2e backend.
@@ -61,31 +65,44 @@ class AppHarness {
     await waitForWebView(tester);
   }
 
-  /// Fills in and submits HumHub's login form inside the WebView.
+  /// Fills in and submits HumHub's login form inside the WebView. Since 1.19
+  /// the username and the password are asked for on separate pages.
   Future<void> login(WidgetTester tester) async {
     await waitForUrl(tester, (url) => url.path.contains(_loginPath));
-    await waitUntil(tester, () async {
-      final found = await webViewController.evaluateJavascript(source: "document.querySelector('#login_username') !== null");
-      return found == true;
-    });
+    await waitForElement(tester, '#login_username');
     await webViewController.evaluateJavascript(source: '''
       (function() {
         var form = document.querySelector('#account-login-form');
         form.querySelector('#login_username').value = ${jsonEncode(E2eEnv.username)};
+        form.submit();
+      })();
+    ''');
+    await waitForUrl(tester, (url) => url.path.contains(_passwordPath));
+    await waitForElement(tester, '#login_password');
+    await webViewController.evaluateJavascript(source: '''
+      (function() {
+        var form = document.querySelector('#account-login-form');
         form.querySelector('#login_password').value = ${jsonEncode(E2eEnv.password)};
         form.submit();
       })();
     ''');
-    await waitForUrl(tester, (url) => !url.path.contains(_loginPath));
+    await waitForUrl(tester, (url) => !_isLoginPath(url.path));
     // getUrl() switches before the next document replaces the login page; JS run
     // in between (e.g. the share upload) would send the pre-login CSRF token.
     await waitUntil(tester, () async {
       if (await webViewController.isLoading()) return false;
       final loaded = await webViewController.evaluateJavascript(
-          source: "document.readyState === 'complete' && !location.pathname.includes(${jsonEncode(_loginPath)})");
+          source: "document.readyState === 'complete' && "
+              "!location.pathname.includes(${jsonEncode(_loginPath)}) && "
+              "!location.pathname.includes(${jsonEncode(_passwordPath)})");
       return loaded == true;
     }, timeout: const Duration(seconds: 60));
+    // Only the logged-in layout has the top bar.
+    await waitForElement(tester, '#topbar-first');
+    await expectNoErrorPage();
   }
+
+  static bool _isLoginPath(String path) => path.contains(_loginPath) || path.contains(_passwordPath);
 
   Future<void> connectAndLogin(WidgetTester tester) async {
     await connect(tester);
@@ -111,6 +128,27 @@ class AppHarness {
       final url = await currentUrl();
       return url != null && matches(url);
     }, timeout: timeout);
+  }
+
+  /// Waits until the WebView's document contains an element matching [selector].
+  Future<void> waitForElement(
+    WidgetTester tester,
+    String selector, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    await waitUntil(tester, () async {
+      final found =
+          await webViewController.evaluateJavascript(source: 'document.querySelector(${jsonEncode(selector)}) !== null');
+      return found == true;
+    }, timeout: timeout);
+  }
+
+  /// Fails if the WebView shows HumHub's error page, so a test can't pass on one.
+  Future<void> expectNoErrorPage() async {
+    final message = await webViewController.evaluateJavascript(
+        source: '(function(e) { return e ? e.textContent.trim() : null; })'
+            '(document.querySelector(${jsonEncode(_errorPageSelector)}))');
+    expect(message, isNull, reason: 'HumHub error page at ${await currentUrl()}');
   }
 
   /// Pumps frames until [condition] holds or [timeout] elapses.

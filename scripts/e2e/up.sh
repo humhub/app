@@ -7,10 +7,11 @@
 # Env:
 #   E2E_BACKEND       docker (default, for Android) or native (for iOS), see lib.sh
 #   HUMHUB_IMAGE_TAG  humhub/humhub image tag (default: see docker-compose.yml)
+#   E2E_PORT          host port the backend is served on (default: 8080)
 #   E2E_BASE_URL      URL the device uses to reach the backend (default:
-#                     http://10.0.2.2:8080, the Android emulator's alias for
-#                     the host; http://localhost:8080 for the native backend,
-#                     as the iOS Simulator shares the host's network)
+#                     http://10.0.2.2:$E2E_PORT, the Android emulator's alias
+#                     for the host; http://localhost:$E2E_PORT for the native
+#                     backend, as the iOS Simulator shares the host's network)
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -18,9 +19,9 @@ cd "$(dirname "$0")"
 source lib.sh
 
 if [ "$E2E_BACKEND" = native ]; then
-  E2E_BASE_URL="${E2E_BASE_URL:-http://localhost:8080}"
+  E2E_BASE_URL="${E2E_BASE_URL:-http://localhost:${E2E_PORT:-8080}}"
 else
-  E2E_BASE_URL="${E2E_BASE_URL:-http://10.0.2.2:8080}"
+  E2E_BASE_URL="${E2E_BASE_URL:-http://10.0.2.2:${E2E_PORT:-8080}}"
 fi
 E2E_USERNAME="${E2E_USERNAME:-e2etester}"
 E2E_PASSWORD="${E2E_PASSWORD:-E2e-Pass-1}"
@@ -51,6 +52,9 @@ else
 
   echo "Seeding fixtures..."
   yii module/enable e2e
+  # Otherwise embeds show an "Allow content from external source" box
+  # instead of the iframe.
+  yii settings/set base oembed.requestConfirmation 0
   # Written to a temp file first, so a failed seed leaves no fixtures file
   # that looks complete.
   {

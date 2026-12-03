@@ -11,6 +11,6 @@ if [ -f "$server_pid_file" ]; then
   rm -f "$server_pid_file"
 fi
 if mariadb-admin ping > /dev/null 2>&1; then
-  mariadb -e "DROP DATABASE IF EXISTS humhub"
+  mariadb -e "DROP DATABASE IF EXISTS humhub_e2e"
 fi
 rm -rf "$native_dir/.humhub"

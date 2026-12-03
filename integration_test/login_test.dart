@@ -19,5 +19,6 @@ void main() {
     final url = await harness.currentUrl();
     expect(url.toString(), startsWith(E2eEnv.serverUrl));
     expect(url!.path, isNot(contains('/user/auth/login')));
+    expect(url.path, isNot(contains('/user/auth/password')));
   });
 }

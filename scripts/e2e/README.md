@@ -3,8 +3,9 @@
 Runs the `integration_test/` suite on an Android emulator and an iOS
 Simulator against a disposable HumHub instance (official `humhub/humhub`
 image + MariaDB).
-CI: `.github/workflows/e2e-tests.yml`, only run by `version-release.yml` when
-a version tag is pushed; if any job fails, nothing is built or released.
+CI: `.github/workflows/e2e-tests.yml`, run by `version-release.yml` when a
+version tag is pushed (if any job fails, nothing is built or released), or on
+demand: `gh workflow run e2e-tests.yml --ref <branch>`.
 
 ## Run locally
 
@@ -25,8 +26,10 @@ scripts/e2e/down.sh          # stop and delete all data
   failed in `logs/screenshots/`, named after the test's description (via
   `integration_test/support/e2e_test.dart`). In CI both are in the
   `e2e-android-logs` / `e2e-ios-logs` artifacts, kept for 7 days.
-- Pick a HumHub version with `HUMHUB_IMAGE_TAG=1.19 scripts/e2e/up.sh`
-  (run `down.sh` first when switching).
+- Tests HumHub 1.19 by default; pick another version with
+  `HUMHUB_IMAGE_TAG=1.19.5 scripts/e2e/up.sh` (run `down.sh` first when
+  switching). The login steps assume 1.19's two-page login.
+- Another host port: `E2E_PORT=8081 scripts/e2e/up.sh`.
 - The image is amd64-only; on Apple Silicon it runs under emulation.
 
 ## Run locally on iOS
@@ -34,7 +37,12 @@ scripts/e2e/down.sh          # stop and delete all data
 GitHub's Apple Silicon macOS runners can't run Docker, so for iOS HumHub runs
 natively: PHP's built-in server and MariaDB on the Mac, with HumHub copied
 out of the same `humhub/humhub` image (`native/start.sh`). The simulator
-reaches it at `http://localhost:8080`.
+reaches it at `http://localhost:8080`. It uses its own MariaDB database and
+user, `humhub_e2e`, which `down.sh` drops.
+
+Unlike the Docker image, which runs them via supervisord, the native backend
+has no queue worker and no cron, so queued jobs never run on iOS. Nothing in
+the suite depends on them today.
 
 Requires Xcode, PHP 8.2+ (exif, intl, zip, pdo_mysql, gd, mbstring, curl)
 and `brew install mariadb crane wix/brew/applesimutils`.

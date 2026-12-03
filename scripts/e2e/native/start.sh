@@ -9,7 +9,7 @@
 # mariadb, crane.
 #
 # Env:
-#   HUMHUB_IMAGE_TAG  humhub/humhub image tag (default: 1.18, like docker-compose.yml)
+#   HUMHUB_IMAGE_TAG  humhub/humhub image tag (default: 1.19, like docker-compose.yml)
 #   E2E_PORT          port to serve on (default: 8080)
 set -euo pipefail
 
@@ -18,8 +18,8 @@ e2e_dir="$(dirname "$native_dir")"
 humhub_dir="$native_dir/.humhub"
 cache_dir="$native_dir/.cache"
 logs_dir="$e2e_dir/logs/humhub"
-image="humhub/humhub:${HUMHUB_IMAGE_TAG:-1.18}"
-image_tar="$cache_dir/humhub-${HUMHUB_IMAGE_TAG:-1.18}.tar"
+image="humhub/humhub:${HUMHUB_IMAGE_TAG:-1.19}"
+image_tar="$cache_dir/humhub-${HUMHUB_IMAGE_TAG:-1.19}.tar"
 port="${E2E_PORT:-8080}"
 server_pid_file="$native_dir/.server.pid"
 
@@ -47,13 +47,11 @@ fi
 # Same settings as the Docker image and docker-compose.yml; HumHub reads them
 # from .env for both the web app and the console.
 cat > "$humhub_dir/.env" <<'EOF'
-HUMHUB_DEBUG=true
-HUMHUB_CONFIG__COMPONENTS__DB__DSN="mysql:host=127.0.0.1;port=3306;dbname=humhub"
-HUMHUB_CONFIG__COMPONENTS__DB__USERNAME=humhub
+HUMHUB_CONFIG__COMPONENTS__DB__DSN="mysql:host=127.0.0.1;port=3306;dbname=humhub_e2e"
+HUMHUB_CONFIG__COMPONENTS__DB__USERNAME=humhub_e2e
 HUMHUB_CONFIG__COMPONENTS__DB__PASSWORD=e2e
 HUMHUB_CONFIG__COMPONENTS__URL_MANAGER__SHOW_SCRIPT_NAME=false
 HUMHUB_CONFIG__COMPONENTS__URL_MANAGER__ENABLE_PRETTY_URL=true
-HUMHUB_CLI_CONFIG__CONTROLLER_MAP__INSTALLER='humhub\modules\installer\commands\InstallController'
 EOF
 
 if ! mariadb-admin ping > /dev/null 2>&1; then
@@ -64,14 +62,16 @@ if ! mariadb-admin ping > /dev/null 2>&1; then
     sleep 1
   done
 fi
+# A dedicated database and user, as this may be a developer's MariaDB that
+# also holds a local HumHub (stop.sh drops the database).
 # Per local host, not '%': Homebrew's MariaDB has anonymous ''@'localhost'
-# accounts, which would match before 'humhub'@'%' and deny the login.
+# accounts, which would match before 'humhub_e2e'@'%' and deny the login.
 mariadb <<'EOF'
-CREATE DATABASE IF NOT EXISTS humhub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'humhub'@'localhost' IDENTIFIED BY 'e2e';
-CREATE USER IF NOT EXISTS 'humhub'@'127.0.0.1' IDENTIFIED BY 'e2e';
-GRANT ALL PRIVILEGES ON humhub.* TO 'humhub'@'localhost';
-GRANT ALL PRIVILEGES ON humhub.* TO 'humhub'@'127.0.0.1';
+CREATE DATABASE IF NOT EXISTS humhub_e2e CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'humhub_e2e'@'localhost' IDENTIFIED BY 'e2e';
+CREATE USER IF NOT EXISTS 'humhub_e2e'@'127.0.0.1' IDENTIFIED BY 'e2e';
+GRANT ALL PRIVILEGES ON humhub_e2e.* TO 'humhub_e2e'@'localhost';
+GRANT ALL PRIVILEGES ON humhub_e2e.* TO 'humhub_e2e'@'127.0.0.1';
 EOF
 
 if [ -f "$server_pid_file" ] && kill -0 "$(cat "$server_pid_file")" 2> /dev/null; then
