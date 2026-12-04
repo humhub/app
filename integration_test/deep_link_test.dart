@@ -8,6 +8,7 @@ import 'support/e2e_test.dart';
 
 /// OS-level App Link delivery can't be triggered from a test; app_links'
 /// initial and streamed links both end in IntentPluginState.tryNavigateWithOpener.
+/// On iOS, universal_link_test.dart also covers the native path.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
