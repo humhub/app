@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,39 @@ Future<void> registerPushToken(WidgetRef ref) async {
   }
 
   ref.read(humHubProvider).setToken(token);
+}
+
+/// Removes this device's FCM token from the instance at [startUrl], so it stops
+/// sending pushes after the instance is removed from the network picker. The
+/// endpoint needs no session, so a plain request is enough. Errors are only
+/// logged: instances without fcm-push (404) or a mobile driver (400) are expected.
+Future<void> unregisterPushToken(String startUrl, {Map<String, String>? headers}) async {
+  final token = await FirebaseMessaging.instance.getTokenSafe();
+  if (token == null) {
+    logInfo('Firebase reported null token, skipping token unregistration name: PushPlugin');
+    return;
+  }
+
+  final dio = Dio(BaseOptions(
+    headers: headers,
+    contentType: Headers.formUrlEncodedContentType,
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 10),
+    validateStatus: (_) => true,
+  ));
+  try {
+    final data = {'token': token};
+    var res = await dio.post('$startUrl/fcm-push/token/delete-mobile-app', data: data);
+    // Instances without pretty URLs only resolve the route through `r`.
+    if (res.statusCode == 404) {
+      res = await dio.post('$startUrl/index.php?r=fcm-push%2Ftoken%2Fdelete-mobile-app', data: data);
+    }
+    logInfo('Unregistered push token from $startUrl with status ${res.statusCode} name: PushPlugin');
+  } catch (e) {
+    logError('Failed to unregister push token from $startUrl name: PushPlugin, error: $e');
+  } finally {
+    dio.close();
+  }
 }
 
 /// Re-registers the FCM token whenever Firebase rotates it. Post-login
