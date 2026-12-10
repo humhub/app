@@ -103,6 +103,10 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
   /// otherwise persist indefinitely.
   @override
   void didPopNext() {
+<<<<<<< HEAD
+=======
+    logInfo('VERIFY_PROBE: WebView.didPopNext firing, restoring landscape+portrait orientation');
+>>>>>>> 2a5fd02ef6b06e7e32dbfccc8b1cf141b153a160
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.landscapeLeft,
@@ -644,7 +648,10 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
     logInfo('Disposing WebView and controllers');
     if (_headlessWebView != null) _headlessWebView!.dispose();
     _keyboardSubscription?.cancel();
+<<<<<<< HEAD
     _pageIdleTimer?.cancel();
+=======
+>>>>>>> 2a5fd02ef6b06e7e32dbfccc8b1cf141b153a160
     routeObserver.unsubscribe(this);
     super.dispose();
   }
