@@ -58,7 +58,7 @@ else
   # Stores the app's push token. The Proxy driver only needs an API key to
   # count as configured; storing and deleting tokens never calls
   # push.humhub.com.
-  yii marketplace/install fcm-push
+  yii module/install fcm-push
   yii module/enable fcm-push
   yii settings/set fcm-push humhubApiKey e2e
   # Written to a temp file first, so a failed seed leaves no fixtures file
