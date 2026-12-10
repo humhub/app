@@ -3,6 +3,7 @@ import 'deep_link_test.dart' as deep_link;
 import 'file_upload_test.dart' as file_upload;
 import 'login_test.dart' as login;
 import 'push_notification_test.dart' as push_notification;
+import 'push_token_unregister_test.dart' as push_token_unregister;
 import 'trusted_navigation_test.dart' as trusted_navigation;
 import 'universal_link_test.dart' as universal_link;
 
@@ -15,6 +16,7 @@ void main() {
   file_upload.main();
   login.main();
   push_notification.main();
+  push_token_unregister.main();
   trusted_navigation.main();
   universal_link.main();
 }
