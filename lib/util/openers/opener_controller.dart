@@ -185,11 +185,15 @@ class OpenerController {
 
     Future.delayed(const Duration(milliseconds: 700)).then((_) {
       navigate().then((value) {
+        // Completes when the pushed route is removed, e.g. by showOpener, which
+        // also disposes this opener page.
+        if (!ref.context.mounted) return;
         _animationForwardController.isActive = true;
         _animationForward.reset();
         ref.read(visibilityProvider.notifier).setVisibility(true);
 
         Future.delayed(const Duration(milliseconds: 700), () {
+          if (!ref.context.mounted) return;
           ref.read(textFieldVisibilityProvider.notifier).setVisibility(true);
           ref.read(languageSwitcherVisibilityProvider.notifier).setVisibility(true);
         });
