@@ -107,7 +107,7 @@ extension IterableX<E> on Iterable<E> {
     );
   }
 
-  Iterable<E> distinctBy<Key>(Key Function(E element) by) {
+  Iterable<E> distinctBy<K>(K Function(E element) by) {
     final keys = <dynamic>{};
     return where((item) {
       final key = by(item);
