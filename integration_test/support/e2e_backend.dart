@@ -16,8 +16,8 @@ class E2eBackend {
 
   /// Whether fcm-push has [token] registered, for any user.
   static Future<bool> isPushTokenRegistered(String token) async {
-    // Through `r`, so it works with and without pretty URLs.
-    final res = await _dio.get('/index.php', queryParameters: {'r': 'e2e/push-token', 'token': token});
+    // Both e2e backends use pretty URLs, which ignore an `r` parameter.
+    final res = await _dio.get('/e2e/push-token', queryParameters: {'token': token});
     final registered = _decode(res)?['registered'];
     if (registered is! bool) throw StateError(_describe(res));
     return registered;
