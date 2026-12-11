@@ -10,9 +10,6 @@ name: e2e-tests
 on:
   workflow_call:
   workflow_dispatch:
-  # TEMP: run on every push while developing the test; remove before merging.
-  push:
-    branches: [373-removing-a-network-from-the-network-picker-keeps-the-device-registered-for-its-push-notifications]
 
 permissions:
   contents: read
@@ -106,8 +103,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save ${{ env.EMULATOR_OPTIONS }}
           disable-animations: true
-          # TEMP: only the push token test while developing it; remove before merging.
-          script: scripts/e2e/run_android.sh integration_test/push_token_unregister_test.dart
+          script: scripts/e2e/run_android.sh
 
       - name: Collect backend logs
         if: failure()
@@ -133,8 +129,6 @@ jobs:
     # (humhub/app#189), from minSdk (24) up to targetSdk (36). Runs next to the
     # full suite.
     name: Android API ${{ matrix.api-level }}
-    # TEMP: skipped on pushes while developing the push token test; remove before merging.
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -273,8 +267,7 @@ jobs:
           key: e2e-ios-spm-${{ hashFiles('ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'pubspec.lock') }}
 
       - name: Run e2e tests on simulator
-        # TEMP: only the push token test while developing it; remove before merging.
-        run: scripts/e2e/run_ios.sh integration_test/push_token_unregister_test.dart
+        run: scripts/e2e/run_ios.sh
 
       - name: Collect backend logs
         if: failure()
