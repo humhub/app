@@ -15,6 +15,10 @@ class E2eEnv {
   /// A seeded page used as push notification / deep link target.
   static const String deepLinkTargetUrl = String.fromEnvironment('E2E_DEEP_LINK_TARGET_URL');
 
+  /// A seeded post with an attached image and video, for the media viewer of
+  /// HumHub 1.20+. Empty on older backends, where those tests are skipped.
+  static const String mediaPostUrl = String.fromEnvironment('E2E_MEDIA_POST_URL');
+
   /// Name of the file the upload test shares; the run_*.sh scripts check the
   /// backend for it afterwards.
   static const String uploadFileName = String.fromEnvironment('E2E_UPLOAD_FILE_NAME', defaultValue: 'e2e_upload.txt');

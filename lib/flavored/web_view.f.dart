@@ -137,7 +137,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
   Future<NavigationActionPolicy?> _shouldOverrideUrlLoading(InAppWebViewController controller, NavigationAction action) async {
     // 1st check if url is not def. app url and open it in a browser or inApp.
     WebViewGlobalController.ajaxSetHeaders(headers: instance.customHeaders);
-    WebViewGlobalController.listenToImageOpen();
+    WebViewGlobalController.listenToDownloadLinks();
     WebViewGlobalController.appendViewportFitCover();
     final url = action.request.url!.rawValue;
 
@@ -189,6 +189,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
         },
       ),
     );
+    WebViewGlobalController.addDownloadLinkHandler(controller, (request) => _onDownloadStartRequest(controller, request));
     WebViewGlobalController.setValue(controller);
   }
 
@@ -226,7 +227,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
           .evaluateJavascript(source: "document.querySelector('#account-login-form > div.form-group.field-login-rememberme').style.display='none';");
     }
     WebViewGlobalController.ajaxSetHeaders(headers: instance.customHeaders);
-    WebViewGlobalController.listenToImageOpen();
+    WebViewGlobalController.listenToDownloadLinks();
     WebViewGlobalController.appendViewportFitCover();
     unawaited(WebViewGlobalController.persistSessionCookies(
         forUrl: instance.manifest.startUrl));
@@ -235,7 +236,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
 
   void _onLoadStart(InAppWebViewController controller, Uri? url) async {
     WebViewGlobalController.ajaxSetHeaders(headers: instance.customHeaders);
-    WebViewGlobalController.listenToImageOpen();
+    WebViewGlobalController.listenToDownloadLinks();
     WebViewGlobalController.appendViewportFitCover();
   }
 

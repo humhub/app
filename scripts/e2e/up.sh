@@ -12,6 +12,9 @@
 #                     http://10.0.2.2:$E2E_PORT, the Android emulator's alias
 #                     for the host; http://localhost:$E2E_PORT for the native
 #                     backend, as the iOS Simulator shares the host's network)
+#   E2E_FCM_PUSH      0 to skip installing fcm-push (default: 1), e.g. on a
+#                     HumHub version the marketplace module doesn't install on
+#                     yet; the push token tests need it
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -58,9 +61,11 @@ else
   # Stores the app's push token. The Proxy driver only needs an API key to
   # count as configured; storing and deleting tokens never calls
   # push.humhub.com.
-  yii module/install fcm-push
-  yii module/enable fcm-push
-  yii settings/set fcm-push humhubApiKey e2e
+  if [ "${E2E_FCM_PUSH:-1}" != 0 ]; then
+    yii module/install fcm-push
+    yii module/enable fcm-push
+    yii settings/set fcm-push humhubApiKey e2e
+  fi
   # Written to a temp file first, so a failed seed leaves no fixtures file
   # that looks complete.
   {
