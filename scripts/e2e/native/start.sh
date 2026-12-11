@@ -25,13 +25,28 @@ server_pid_file="$native_dir/.server.pid"
 
 mkdir -p "$cache_dir" "$logs_dir"
 
-# Pristine copy of /opt/humhub, kept (and cached in CI) so a fresh install
-# never sees the state of a previous one.
+# Pristine copy of HumHub, kept (and cached in CI) so a fresh install never
+# sees the state of a previous one. The release images have it in /opt/humhub
+# (their /app only holds wrappers), the nightly ones in /app, with the
+# node_modules of the build, which HumHub doesn't need to run.
 if [ ! -f "$image_tar" ]; then
-  echo "Copying /opt/humhub out of $image..."
+  echo "Copying HumHub out of $image..."
   tmp="$(mktemp -d)"
-  crane export --platform linux/amd64 "$image" - | tar -x -f - -C "$tmp" opt/humhub
-  tar -c -f "$image_tar" -C "$tmp/opt" humhub
+  crane export --platform linux/amd64 "$image" "$tmp/image.tar"
+  if tar -t -f "$tmp/image.tar" | grep -x 'opt/humhub/protected/yii' > /dev/null; then
+    source_dir=opt/humhub
+  else
+    source_dir=app
+  fi
+  tar -x -f "$tmp/image.tar" -C "$tmp" --exclude "$source_dir/node_modules" "$source_dir"
+  rm "$tmp/image.tar"
+  if [ ! -f "$tmp/$source_dir/protected/yii" ]; then
+    echo "No HumHub in /opt/humhub or /app of $image" >&2
+    exit 1
+  fi
+  # Named humhub/ either way, as the extraction below strips that component.
+  mv "$tmp/$source_dir" "$tmp/humhub"
+  tar -c -f "$image_tar" -C "$tmp" humhub
   rm -rf "$tmp"
 fi
 
@@ -78,10 +93,13 @@ if [ -f "$server_pid_file" ] && kill -0 "$(cat "$server_pid_file")" 2> /dev/null
   echo "HumHub server already running."
 else
   echo "Starting HumHub on http://127.0.0.1:$port..."
+  # Since 1.20 HumHub serves from public/; before, from its root.
+  doc_root="$humhub_dir"
+  [ ! -f "$humhub_dir/public/index.php" ] || doc_root="$humhub_dir/public"
   # Several workers, as the WebView loads assets in parallel.
   PHP_CLI_SERVER_WORKERS=4 nohup php \
     -d memory_limit=512M -d post_max_size=64M -d upload_max_filesize=64M \
-    -S "127.0.0.1:$port" -t "$humhub_dir" "$native_dir/router.php" \
+    -S "127.0.0.1:$port" -t "$doc_root" "$native_dir/router.php" \
     > "$logs_dir/server.log" 2>&1 &
   echo $! > "$server_pid_file"
 fi
