@@ -77,13 +77,15 @@ scripts/e2e/run_android.sh integration_test/app_launch_test.dart
 - `docker-compose.yml` – HumHub + MariaDB, plain HTTP on :8080.
 - `seed_module/` – tiny HumHub module mounted into the container; its console
   commands create the fixture space/post (`e2e/seed`) and verify the uploaded
-  file (`e2e/seed/assert-upload`).
+  file (`e2e/seed/assert-upload`). The tests on the device ask its web
+  controllers about the backend's state (`e2e/push-token`).
 - `lib.sh` – shared helpers; `E2E_BACKEND` selects `docker` (default) or
   `native`.
 - `native/` – the native backend for iOS (`start.sh`, `stop.sh`, router for
   PHP's built-in server).
-- `up.sh` – unattended install, test user, fixtures → `.e2e_fixtures.env`
-  (`.e2e_fixtures.native.env` for the native backend).
+- `up.sh` – unattended install, test user, fcm-push from the marketplace,
+  fixtures → `.e2e_fixtures.env` (`.e2e_fixtures.native.env` for the native
+  backend). A backend set up before fcm-push was added needs `down.sh` first.
 - `run_android.sh [test_file...]` – runs each test file separately with a screen recording,
   passes the fixtures to the tests via `--dart-define`,
   grants runtime permissions in the background (`grant_permissions.sh`) so

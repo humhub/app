@@ -141,10 +141,15 @@ extension ListExtension<T> on List<T>? {
   bool get isNullOrEmpty => this == null || this!.isEmpty;
 }
 
+/// Stands in for FCM's token in e2e tests, as emulators and simulators get none.
+@visibleForTesting
+String? debugFcmTokenOverride;
+
 extension FirebaseMessagingExtension on FirebaseMessaging {
   Future<String?> getTokenSafe({
     String? vapidKey,
   }) async {
+    if (debugFcmTokenOverride != null) return debugFcmTokenOverride;
     try {
       return await getToken(vapidKey: vapidKey);
     } catch (e, s) {
