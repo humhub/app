@@ -114,6 +114,7 @@ for test_file in "$@"; do
     --dart-define=E2E_PASSWORD="$E2E_PASSWORD" \
     --dart-define=E2E_EXTERNAL_LINK_POST_URL="$E2E_EXTERNAL_LINK_POST_URL" \
     --dart-define=E2E_DEEP_LINK_TARGET_URL="$E2E_DEEP_LINK_TARGET_URL" \
+    --dart-define=E2E_MEDIA_POST_URL="${E2E_MEDIA_POST_URL:-}" \
     --dart-define=E2E_UPLOAD_FILE_NAME="$upload_file_name" || status=1
   stop_recording "$name"
 done

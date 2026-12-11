@@ -2,6 +2,7 @@ import 'app_launch_test.dart' as app_launch;
 import 'deep_link_test.dart' as deep_link;
 import 'file_upload_test.dart' as file_upload;
 import 'login_test.dart' as login;
+import 'media_viewer_test.dart' as media_viewer;
 import 'push_notification_test.dart' as push_notification;
 import 'push_token_unregister_test.dart' as push_token_unregister;
 import 'trusted_navigation_test.dart' as trusted_navigation;
@@ -15,6 +16,7 @@ void main() {
   deep_link.main();
   file_upload.main();
   login.main();
+  media_viewer.main();
   push_notification.main();
   push_token_unregister.main();
   trusted_navigation.main();

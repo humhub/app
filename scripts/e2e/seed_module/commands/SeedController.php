@@ -2,6 +2,7 @@
 
 namespace humhub\modules\e2e\commands;
 
+use humhub\assets\PhotoSwipeAsset;
 use humhub\modules\file\models\File;
 use humhub\modules\post\models\Post;
 use humhub\modules\space\models\Space;
@@ -23,8 +24,9 @@ class SeedController extends Controller
     public const SPACE_NAME = 'E2E';
 
     /**
-     * Creates the E2E space with a post embedding an external (YouTube) link,
-     * owned by the given user, and prints the fixture URLs.
+     * Creates the E2E space with a post embedding an external (YouTube) link and,
+     * on 1.20+, a post with an attached image and video, owned by the given user,
+     * and prints the fixture URLs.
      */
     public function actionIndex(string $username)
     {
@@ -55,6 +57,29 @@ class SeedController extends Controller
 
         $this->stdout('E2E_EXTERNAL_LINK_POST_URL=' . Url::to($post->content->getUrl(), true) . PHP_EOL);
         $this->stdout('E2E_DEEP_LINK_TARGET_URL=' . Url::to($space->getUrl(), true) . PHP_EOL);
+
+        // humhub/app-internal#176: the media viewer of 1.20 (PhotoSwipe), which replaced blueimp Gallery. Older
+        // versions get no media post, so the media viewer tests skip themselves.
+        if (class_exists(PhotoSwipeAsset::class)) {
+            $mediaPost = new Post($space);
+            $mediaPost->message = 'E2E media';
+            if (!$mediaPost->save()) {
+                return $this->fail('Could not create media post', $mediaPost->getErrors());
+            }
+            foreach (['e2e_image.png' => 'image/png', 'e2e_video.mp4' => 'video/mp4'] as $fileName => $mimeType) {
+                $path = __DIR__ . '/../fixtures/' . $fileName;
+                $file = new File();
+                $file->file_name = $fileName;
+                $file->mime_type = $mimeType;
+                $file->size = filesize($path);
+                if (!$file->save()) {
+                    return $this->fail("Could not create file '$fileName'", $file->getErrors());
+                }
+                $file->setStoredFileByPath($path);
+                $mediaPost->fileManager->attach($file);
+            }
+            $this->stdout('E2E_MEDIA_POST_URL=' . Url::to($mediaPost->content->getUrl(), true) . PHP_EOL);
+        }
 
         return ExitCode::OK;
     }

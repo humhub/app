@@ -196,8 +196,8 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
       InAppWebViewController controller, NavigationAction action) async {
     WebViewGlobalController.ajaxSetHeaders(
         headers: ref.read(humHubProvider).customHeaders);
-    WebViewGlobalController.listenToImageOpen();
     WebViewGlobalController.listenToKeyboardFocus();
+    WebViewGlobalController.listenToDownloadLinks();
     WebViewGlobalController.appendViewportFitCover();
     await WebViewGlobalController.setWebViewSafeAreaPadding(
         safeArea:
@@ -260,6 +260,8 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
         },
       ),
     );
+    WebViewGlobalController.addDownloadLinkHandler(
+        controller, (request) => _onDownloadStartRequest(controller, request));
     WebViewGlobalController.setValue(controller);
   }
 
@@ -315,8 +317,8 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
     }
     WebViewGlobalController.ajaxSetHeaders(
         headers: ref.read(humHubProvider).customHeaders);
-    WebViewGlobalController.listenToImageOpen();
     WebViewGlobalController.listenToKeyboardFocus();
+    WebViewGlobalController.listenToDownloadLinks();
     WebViewGlobalController.appendViewportFitCover();
     await WebViewGlobalController.setWebViewSafeAreaPadding(
         safeArea:
@@ -334,8 +336,8 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
     _pageIdleTimer?.cancel();
     WebViewGlobalController.ajaxSetHeaders(
         headers: ref.read(humHubProvider).customHeaders);
-    WebViewGlobalController.listenToImageOpen();
     WebViewGlobalController.listenToKeyboardFocus();
+    WebViewGlobalController.listenToDownloadLinks();
     WebViewGlobalController.appendViewportFitCover();
     await WebViewGlobalController.setWebViewSafeAreaPadding(
         safeArea:

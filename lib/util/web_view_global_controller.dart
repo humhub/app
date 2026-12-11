@@ -154,55 +154,64 @@ class WebViewGlobalController {
     return !hasHeader;
   }
 
-  static Future<void> listenToImageOpen() async {
-    // Inject JavaScript to monitor changes to the blueimp-gallery element
-    bool opened = false;
-    await _value?.evaluateJavascript(source: """
-            // Create a MutationObserver to monitor changes in the #blueimp-gallery element's attributes
-            var observer = new MutationObserver(function(mutations) {
-              mutations.forEach(function(mutation) {
-                var galleryElement = document.getElementById('blueimp-gallery');
-                
-                // Check if the gallery is opened (display: block)
-                if (galleryElement && galleryElement.style.display === 'block') {
-                  // Send message to Flutter when the image gallery is opened
-                  window.flutter_inappwebview.callHandler('onImageOpened');
-                }
-                
-                // Check if the gallery is closed (display: none)
-                if (galleryElement && galleryElement.style.display === 'none') {
-                  // Send message to Flutter when the image gallery is closed
-                  window.flutter_inappwebview.callHandler('onImageClosed');
-                }
-              });
-            });
+  static const _downloadLinkHandler = 'onDownloadLink';
 
-            // Observe changes in the style attribute of the #blueimp-gallery element
-            var target = document.getElementById('blueimp-gallery');
-            if (target) {
-              observer.observe(target, { attributes: true, attributeFilter: ['style'] });
-            }
-          """);
-
-    // Set up JavaScript handlers in Flutter to respond to image opening and closing events
-    _value?.addJavaScriptHandler(
-      handlerName: 'onImageOpened',
+  /// Sends the downloads [listenToDownloadLinks] intercepts to [onDownload].
+  static void addDownloadLinkHandler(InAppWebViewController controller,
+      void Function(DownloadStartRequest request) onDownload) {
+    controller.addJavaScriptHandler(
+      handlerName: _downloadLinkHandler,
       callback: (args) {
-        if (opened) return;
-        opened = true;
-        _value?.setSettings(settings: settings(zoom: opened));
+        onDownload(DownloadStartRequest(
+          url: WebUri(args[0] as String),
+          suggestedFilename: args[1] as String?,
+          mimeType: args[2] as String?,
+          contentLength: -1,
+        ));
       },
     );
+  }
 
-    _value?.addJavaScriptHandler(
-      handlerName: 'onImageClosed',
-      callback: (args) async {
-        if (!opened) return;
-        opened = false;
-        zoomOut();
-        _value?.setSettings(settings: settings(zoom: opened));
-      },
-    );
+  /// Downloads the target of a same-origin `<a download>` link (e.g. the download
+  /// button of HumHub 1.20's media viewer) through [addDownloadLinkHandler]
+  /// instead of navigating to it. HumHub serves images, videos and PDFs inline,
+  /// so Android's WebView would show the file as a page rather than download it
+  /// (humhub/app-internal#176). The file name comes from the response's
+  /// Content-Disposition, like for a download the WebView starts itself.
+  static Future<void> listenToDownloadLinks() async {
+    await _value?.evaluateJavascript(source: """
+      (function() {
+        if (window.__hhDownloadLinkListenerAdded) return;
+        window.__hhDownloadLinkListenerAdded = true;
+
+        function fileName(disposition) {
+          if (!disposition) return null;
+          var match = /filename\\*=UTF-8''([^;]+)/i.exec(disposition);
+          if (match) {
+            try { return decodeURIComponent(match[1]); } catch (e) {}
+          }
+          match = /filename="?([^";]+)"?/i.exec(disposition);
+          return match ? match[1] : null;
+        }
+
+        // Capturing, so it runs before the page's own handlers.
+        document.addEventListener('click', function(evt) {
+          var link = evt.target && evt.target.closest ? evt.target.closest('a[download][href]') : null;
+          if (!link || link.origin !== window.location.origin) return;
+          evt.preventDefault();
+          var url = link.href;
+          var name = link.getAttribute('download') || null;
+          fetch(url, {method: 'HEAD', credentials: 'same-origin'})
+            .then(function(response) {
+              return [fileName(response.headers.get('Content-Disposition')), response.headers.get('Content-Type')];
+            })
+            .catch(function() { return [null, null]; })
+            .then(function(info) {
+              window.flutter_inappwebview.callHandler('$_downloadLinkHandler', url, info[0] || name, info[1]);
+            });
+        }, true);
+      })();
+    """);
   }
 
   static void appendViewportFitCover() {
@@ -305,13 +314,6 @@ class WebViewGlobalController {
     }
   }
 
-  static Future<void> zoomOut() async {
-    bool? canZoomOut = true;
-    while (canZoomOut ?? false) {
-      canZoomOut = await value?.zoomOut();
-    }
-  }
-
   static Future<GeolocationPermissionShowPromptResponse> onGeolocationPermissionsShowPrompt(
       InAppWebViewController controller, String origin) async {
     await PermissionHandler.requestPermissions(
@@ -325,7 +327,7 @@ class WebViewGlobalController {
     );
   }
 
-  static InAppWebViewSettings settings({bool zoom = false}) {
+  static InAppWebViewSettings settings() {
     final userAgent = GlobalUserAgent.value;
     return InAppWebViewSettings(
       useShouldOverrideUrlLoading: true,
@@ -337,7 +339,7 @@ class WebViewGlobalController {
       allowsInlineMediaPlayback: true,
       mediaPlaybackRequiresUserGesture: true,
       domStorageEnabled: true,
-      supportZoom: zoom ? true : false,
+      supportZoom: false,
       userAgent: userAgent,
       applicationNameForUserAgent: GlobalPackageInfo.info.appName,
       allowFileAccessFromFileURLs: true,
