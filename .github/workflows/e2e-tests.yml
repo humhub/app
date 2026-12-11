@@ -2,7 +2,8 @@ name: e2e-tests
 
 # Runs the integration_test smoke suite on an Android emulator and an iOS
 # Simulator, each against a disposable HumHub backend (see scripts/e2e/README.md),
-# and the app launch test on every supported Android API level.
+# the app launch test on every supported Android API level, and the media
+# viewer test against HumHub develop on both.
 # Runs as part of version-release.yml, when a version tag is pushed (a failing
 # job stops the release), and on demand, e.g. to check a new HumHub image
 # before it blocks a release.
@@ -280,6 +281,198 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-ios-logs
+          path: scripts/e2e/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+  android_media_viewer:
+    # The media viewer of HumHub 1.20 (integration_test/media_viewer_test.dart,
+    # humhub/app-internal#176), which the 1.19 backend of the job above lacks,
+    # so the test skips itself there. Against develop (experimental-nightly)
+    # until a 1.20 image exists; then this and ios_media_viewer can go, and the
+    # other jobs move to 1.20.
+    name: Android media viewer e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HUMHUB_IMAGE_TAG: experimental-nightly
+      # The marketplace fcm-push doesn't install on develop yet; only the push token tests need it.
+      E2E_FCM_PUSH: 0
+      TEST_FILE: integration_test/media_viewer_test.dart
+      EMULATOR_API_LEVEL: 34
+      EMULATOR_OPTIONS: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start HumHub backend (background)
+        run: |
+          mkdir -p scripts/e2e/logs
+          nohup sh -c 'scripts/e2e/up.sh; echo $? > scripts/e2e/logs/up.status' > scripts/e2e/logs/up.txt 2>&1 &
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Restore AVD
+        uses: actions/cache/restore@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.EMULATOR_API_LEVEL }}-google_apis-x86_64-v1
+
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.EMULATOR_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: ${{ env.EMULATOR_OPTIONS }}
+          disable-animations: false
+          script: echo "Generated AVD snapshot for caching."
+
+      - name: Wait for HumHub backend
+        timeout-minutes: 10
+        run: |
+          while pgrep -f scripts/e2e/up.sh > /dev/null; do sleep 2; done
+          cat scripts/e2e/logs/up.txt
+          test "$(cat scripts/e2e/logs/up.status)" = 0
+
+      # Otherwise the tests would pass by skipping themselves.
+      - name: Check the media post was seeded
+        run: grep -q '^E2E_MEDIA_POST_URL=.' scripts/e2e/.e2e_fixtures.env
+
+      - name: Run media viewer test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.EMULATOR_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save ${{ env.EMULATOR_OPTIONS }}
+          disable-animations: true
+          script: scripts/e2e/run_android.sh ${{ env.TEST_FILE }}
+
+      - name: Collect backend logs
+        if: failure()
+        working-directory: scripts/e2e
+        run: |
+          mkdir -p logs
+          docker compose logs --no-color > logs/docker-compose.txt 2>&1 || true
+          docker compose cp humhub:/data/logs logs/humhub || true
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-media-viewer-android-logs
+          path: scripts/e2e/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ios_media_viewer:
+    # See android_media_viewer.
+    name: iOS media viewer e2e
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      HUMHUB_IMAGE_TAG: experimental-nightly
+      # The marketplace fcm-push doesn't install on develop yet; only the push token tests need it.
+      E2E_FCM_PUSH: 0
+      TEST_FILE: integration_test/media_viewer_test.dart
+      E2E_BACKEND: native
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode version
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: 26.3
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: exif, intl, zip, pdo_mysql, gd, mbstring, curl
+          tools: none
+
+      - name: Install MariaDB, crane and applesimutils
+        run: |
+          brew install mariadb crane wix/brew/applesimutils
+          digest="$(crane digest humhub/humhub:$HUMHUB_IMAGE_TAG)"
+          echo "HUMHUB_IMAGE_DIGEST=$digest" >> "$GITHUB_ENV"
+
+      - name: Cache HumHub copy
+        uses: actions/cache@v4
+        with:
+          path: scripts/e2e/native/.cache
+          key: humhub-native-${{ env.HUMHUB_IMAGE_DIGEST }}
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Start HumHub backend
+        run: scripts/e2e/up.sh
+
+      # Otherwise the tests would pass by skipping themselves.
+      - name: Check the media post was seeded
+        run: grep -q '^E2E_MEDIA_POST_URL=.' scripts/e2e/.e2e_fixtures.native.env
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: e2e-ios-pods-${{ hashFiles('ios/Podfile.lock') }}
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Developer/Xcode/DerivedData/Runner-*/SourcePackages
+          key: e2e-ios-spm-${{ hashFiles('ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'pubspec.lock') }}
+
+      - name: Run media viewer test on simulator
+        run: scripts/e2e/run_ios.sh ${{ env.TEST_FILE }}
+
+      - name: Collect backend logs
+        if: failure()
+        run: cp -R scripts/e2e/native/.humhub/protected/runtime/logs scripts/e2e/logs/humhub/app || true
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-media-viewer-ios-logs
           path: scripts/e2e/logs
           if-no-files-found: ignore
           retention-days: 7

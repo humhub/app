@@ -29,6 +29,16 @@ scripts/e2e/down.sh          # stop and delete all data
 - Tests HumHub 1.19 by default; pick another version with
   `HUMHUB_IMAGE_TAG=1.19.5 scripts/e2e/up.sh` (run `down.sh` first when
   switching). The login steps assume 1.19's two-page login.
+- The media viewer tests (`integration_test/media_viewer_test.dart`) need
+  HumHub 1.20+ and skip themselves on older backends, as the seed only
+  creates their post (`E2E_MEDIA_POST_URL`) there. Until 1.20 is released,
+  run them against develop:
+  `HUMHUB_IMAGE_TAG=experimental-nightly E2E_FCM_PUSH=0 scripts/e2e/up.sh`
+  (the marketplace fcm-push doesn't install on develop yet; without it the
+  push token tests fail). The native backend (iOS) handles both image
+  layouts and serves from `public/` where there is one.
+  In CI the `android_media_viewer` / `ios_media_viewer` jobs of
+  `e2e-tests.yml` do that.
 - Another host port: `E2E_PORT=8081 scripts/e2e/up.sh`.
 - The image is amd64-only; on Apple Silicon it runs under emulation.
 
@@ -86,6 +96,7 @@ scripts/e2e/run_android.sh integration_test/app_launch_test.dart
 - `up.sh` – unattended install, test user, fcm-push from the marketplace,
   fixtures → `.e2e_fixtures.env` (`.e2e_fixtures.native.env` for the native
   backend). A backend set up before fcm-push was added needs `down.sh` first.
+  `E2E_FCM_PUSH=0` skips fcm-push.
 - `run_android.sh [test_file...]` – runs each test file separately with a screen recording,
   passes the fixtures to the tests via `--dart-define`,
   grants runtime permissions in the background (`grant_permissions.sh`) so
