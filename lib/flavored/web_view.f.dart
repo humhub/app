@@ -138,6 +138,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
     // 1st check if url is not def. app url and open it in a browser or inApp.
     WebViewGlobalController.ajaxSetHeaders(headers: instance.customHeaders);
     WebViewGlobalController.listenToDownloadLinks();
+    WebViewGlobalController.listenToLegacyGallery();
     WebViewGlobalController.appendViewportFitCover();
     final url = action.request.url!.rawValue;
 
@@ -190,6 +191,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
       ),
     );
     WebViewGlobalController.addDownloadLinkHandler(controller, (request) => _onDownloadStartRequest(controller, request));
+    WebViewGlobalController.addLegacyGalleryHandler(controller);
     WebViewGlobalController.setValue(controller);
   }
 
@@ -228,6 +230,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
     }
     WebViewGlobalController.ajaxSetHeaders(headers: instance.customHeaders);
     WebViewGlobalController.listenToDownloadLinks();
+    WebViewGlobalController.listenToLegacyGallery();
     WebViewGlobalController.appendViewportFitCover();
     unawaited(WebViewGlobalController.persistSessionCookies(
         forUrl: instance.manifest.startUrl));
@@ -237,6 +240,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
   void _onLoadStart(InAppWebViewController controller, Uri? url) async {
     WebViewGlobalController.ajaxSetHeaders(headers: instance.customHeaders);
     WebViewGlobalController.listenToDownloadLinks();
+    WebViewGlobalController.listenToLegacyGallery();
     WebViewGlobalController.appendViewportFitCover();
   }
 

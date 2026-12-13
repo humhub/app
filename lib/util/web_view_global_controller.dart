@@ -154,6 +154,59 @@ class WebViewGlobalController {
     return !hasHeader;
   }
 
+  static const _legacyGalleryHandler = 'onLegacyGallery';
+
+  /// Lets the user pinch-zoom images in the blueimp Gallery of HumHub before
+  /// 1.20 (humhub/app-internal#47), with the zoom off everywhere else. Reported by
+  /// [listenToLegacyGallery]; register once per WebView.
+  ///
+  /// HumHub 1.20 replaced blueimp with a media viewer that zooms by itself
+  /// (humhub/app-internal#176). It has no `#blueimp-gallery`, so there the
+  /// gallery is never reported open and the WebView's zoom stays off.
+  static void addLegacyGalleryHandler(InAppWebViewController controller) {
+    var zoom = false;
+    controller.addJavaScriptHandler(
+      handlerName: _legacyGalleryHandler,
+      callback: (args) async {
+        final open = args.isNotEmpty && args[0] == true;
+        if (open == zoom) return;
+        zoom = open;
+        if (!open) await _zoomOut(controller);
+        await controller.setSettings(settings: settings(zoom: open));
+      },
+    );
+  }
+
+  /// Reports to [addLegacyGalleryHandler] whether blueimp Gallery is open.
+  /// Safe to call on every page load: it reports the current state (closed if
+  /// the page has no blueimp, so a zoom left on by the previous page is turned
+  /// off) and watches each `#blueimp-gallery` element only once.
+  static Future<void> listenToLegacyGallery() async {
+    await _value?.evaluateJavascript(source: """
+      (function() {
+        if (!window.flutter_inappwebview) return;
+        var gallery = document.getElementById('blueimp-gallery');
+        function isOpen() { return !!gallery && gallery.style.display === 'block'; }
+        window.flutter_inappwebview.callHandler('$_legacyGalleryHandler', isOpen());
+        if (!gallery || gallery.__hhZoomObserved) return;
+        gallery.__hhZoomObserved = true;
+        var open = isOpen();
+        new MutationObserver(function() {
+          if (isOpen() === open) return;
+          open = isOpen();
+          window.flutter_inappwebview.callHandler('$_legacyGalleryHandler', open);
+        }).observe(gallery, {attributes: true, attributeFilter: ['style']});
+      })();
+    """);
+  }
+
+  /// Zooms back out to the page's scale (Android; a no-op on iOS).
+  static Future<void> _zoomOut(InAppWebViewController controller) async {
+    for (var i = 0; i < 20; i++) {
+      if (await controller.zoomOut() != true) return;
+    }
+  }
+
   static const _downloadLinkHandler = 'onDownloadLink';
 
   /// Sends the downloads [listenToDownloadLinks] intercepts to [onDownload].
@@ -327,7 +380,7 @@ class WebViewGlobalController {
     );
   }
 
-  static InAppWebViewSettings settings() {
+  static InAppWebViewSettings settings({bool zoom = false}) {
     final userAgent = GlobalUserAgent.value;
     return InAppWebViewSettings(
       useShouldOverrideUrlLoading: true,
@@ -339,7 +392,7 @@ class WebViewGlobalController {
       allowsInlineMediaPlayback: true,
       mediaPlaybackRequiresUserGesture: true,
       domStorageEnabled: true,
-      supportZoom: false,
+      supportZoom: zoom,
       userAgent: userAgent,
       applicationNameForUserAgent: GlobalPackageInfo.info.appName,
       allowFileAccessFromFileURLs: true,

@@ -198,6 +198,7 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
         headers: ref.read(humHubProvider).customHeaders);
     WebViewGlobalController.listenToKeyboardFocus();
     WebViewGlobalController.listenToDownloadLinks();
+    WebViewGlobalController.listenToLegacyGallery();
     WebViewGlobalController.appendViewportFitCover();
     await WebViewGlobalController.setWebViewSafeAreaPadding(
         safeArea:
@@ -262,6 +263,7 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
     );
     WebViewGlobalController.addDownloadLinkHandler(
         controller, (request) => _onDownloadStartRequest(controller, request));
+    WebViewGlobalController.addLegacyGalleryHandler(controller);
     WebViewGlobalController.setValue(controller);
   }
 
@@ -319,6 +321,7 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
         headers: ref.read(humHubProvider).customHeaders);
     WebViewGlobalController.listenToKeyboardFocus();
     WebViewGlobalController.listenToDownloadLinks();
+    WebViewGlobalController.listenToLegacyGallery();
     WebViewGlobalController.appendViewportFitCover();
     await WebViewGlobalController.setWebViewSafeAreaPadding(
         safeArea:
@@ -338,6 +341,7 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
         headers: ref.read(humHubProvider).customHeaders);
     WebViewGlobalController.listenToKeyboardFocus();
     WebViewGlobalController.listenToDownloadLinks();
+    WebViewGlobalController.listenToLegacyGallery();
     WebViewGlobalController.appendViewportFitCover();
     await WebViewGlobalController.setWebViewSafeAreaPadding(
         safeArea:
