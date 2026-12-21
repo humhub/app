@@ -8,6 +8,8 @@ on:
 jobs:
   version:
     name: Create version number
+    # Only create the version once every e2e test has passed.
+    needs: [e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
