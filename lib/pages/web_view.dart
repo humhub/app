@@ -22,6 +22,7 @@ import 'package:humhub/util/file_download_manager.dart';
 import 'package:humhub/util/file_upload_manager.dart';
 import 'package:humhub/util/init_from_url.dart';
 import 'package:humhub/util/loading_provider.dart';
+import 'package:humhub/util/oauth/oauth_web_view_handoff.dart';
 import 'package:humhub/util/providers.dart';
 import 'package:humhub/util/openers/universal_opener_controller.dart';
 import 'package:humhub/util/push/provider.dart';
@@ -50,6 +51,7 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
   late URLRequest _initialRequest;
   late PullToRefreshController _pullToRefreshController;
   HeadlessInAppWebView? _headlessWebView;
+  late OAuthWebViewHandoff _oauth;
   bool _isInit = false;
   Timer? _pageIdleTimer;
   bool _pushTokenRegistered = false;
@@ -80,6 +82,7 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
     super.didChangeDependencies();
     if (!_isInit) {
       _initialRequest = _initRequest;
+      _oauth = OAuthWebViewHandoff(baseUrl: _manifest.startUrl);
       logInfo('Initializing WebView with manifest: ${_manifest.name}');
       _pullToRefreshController = PullToRefreshController(
         settings: PullToRefreshSettings(
@@ -314,7 +317,12 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
 
   _onLoadStop(InAppWebViewController controller, Uri? url) async {
     logDebug('Page load stopped: $url');
-    if (url!.path.contains('/user/auth/login')) {
+    if (OAuthWebViewHandoff.isLoginPage(url)) {
+      if (await _oauth.onLoginPage(
+          controller, ref.read(humHubProvider).customHeaders)) {
+        return;
+      }
+      if (!mounted) return;
       WebViewGlobalController.setLoginForm();
     }
     WebViewGlobalController.ajaxSetHeaders(
@@ -337,6 +345,7 @@ class WebViewAppState extends ConsumerState<WebView> with RouteAware {
   void _onLoadStart(InAppWebViewController controller, Uri? url) async {
     logDebug('Page load started: $url');
     _pageIdleTimer?.cancel();
+    if (OAuthWebViewHandoff.isLogoutPage(url)) unawaited(_oauth.onLogout());
     WebViewGlobalController.ajaxSetHeaders(
         headers: ref.read(humHubProvider).customHeaders);
     WebViewGlobalController.listenToKeyboardFocus();

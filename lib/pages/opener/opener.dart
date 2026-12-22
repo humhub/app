@@ -17,6 +17,7 @@ import 'package:humhub/util/notifications/channel.dart';
 import 'package:humhub/util/openers/opener_controller.dart';
 import 'package:humhub/util/openers/universal_opener_controller.dart';
 import 'package:humhub/util/providers.dart';
+import 'package:humhub/util/oauth/oauth_web_view_handoff.dart';
 import 'package:humhub/util/push/register_token_plugin.dart';
 import 'package:humhub/util/storage_service.dart';
 import 'package:loggy/loggy.dart';
@@ -191,18 +192,21 @@ class OpenerPageState extends ConsumerState<OpenerPage> with SingleTickerProvide
                                       ref.watch(humHubProvider.notifier).removeHistory(manifest);
 
                                       // Unregister the push token first: the logout alone does not remove it (#373).
-                                      unawaited(unregisterPushToken(manifest.startUrl, headers: headers).whenComplete(() {
-                                        HeadlessBackgroundRequest(
-                                          postUrl: '${manifest.startUrl}/user/auth/logout',
-                                          targetUrl: manifest.startUrl,
-                                          headers: headers,
-                                        ).execute();
-
-                                        HeadlessBackgroundRequest(
-                                          postUrl: '${manifest.startUrl}/index.php?r=user%2Fauth%2Flogout',
-                                          targetUrl: manifest.startUrl,
-                                          headers: headers,
-                                        ).execute();
+                                      unawaited(unregisterPushToken(manifest.startUrl, headers: headers).whenComplete(() async {
+                                        await Future.wait([
+                                          HeadlessBackgroundRequest(
+                                            postUrl: '${manifest.startUrl}/user/auth/logout',
+                                            targetUrl: manifest.startUrl,
+                                            headers: headers,
+                                          ).execute(),
+                                          HeadlessBackgroundRequest(
+                                            postUrl: '${manifest.startUrl}/index.php?r=user%2Fauth%2Flogout',
+                                            targetUrl: manifest.startUrl,
+                                            headers: headers,
+                                          ).execute(),
+                                        ]);
+                                        // Cookies go last, the logout requests above still need them.
+                                        await OAuthWebViewHandoff.signOut(manifest.startUrl);
                                       }));
 
                                       if (isLast) {
