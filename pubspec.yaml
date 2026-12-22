@@ -68,6 +68,9 @@ dependencies:
   flutter_file_dialog: ^3.0.3
   flutter_keyboard_visibility: ^6.0.0
   local_auth: ^3.0.2
+  flutter_web_auth_2: ^6.1.0
+  crypto: ^3.0.8
+  device_info_plus: ^12.4.0
 
 dependency_overrides:
   url_launcher_android: 6.3.9

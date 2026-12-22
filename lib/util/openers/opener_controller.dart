@@ -42,7 +42,7 @@ final searchBarVisibilityNotifier = StateNotifierProvider<VisibilityNotifier, bo
 );
 
 class OpenerController {
-  late AsyncValue<Manifest>? asyncData;
+  AsyncValue<Manifest>? asyncData;
   // bool doesViewExist = false;
   TextEditingController urlTextController = TextEditingController();
   late String? postcodeErrorMessage;

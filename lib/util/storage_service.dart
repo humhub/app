@@ -63,4 +63,5 @@ class _Keys {
   String keyDeviceIdentifiers = 'send_device_identifiers';
   String hasVisitedSettings = 'hasVisitedSettings';
   String keyAppLockEnabled = 'app_lock_enabled';
+  String oauthRefreshTokenPrefix = 'oauthRefreshToken_';
 }

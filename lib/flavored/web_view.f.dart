@@ -18,6 +18,7 @@ import 'package:humhub/util/file_upload_manager.dart';
 import 'package:humhub/util/init_from_url.dart';
 import 'package:humhub/util/intent/intent_state.dart';
 import 'package:humhub/util/loading_provider.dart';
+import 'package:humhub/util/oauth/oauth_web_view_handoff.dart';
 import 'package:humhub/util/providers.dart';
 import 'package:humhub/util/push/provider.dart';
 import 'package:humhub/util/show_dialog.dart';
@@ -39,6 +40,7 @@ class WebViewF extends ConsumerStatefulWidget {
 class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
   HeadlessInAppWebView? headlessWebView;
   late HumHubF instance;
+  late final OAuthWebViewHandoff _oauth;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   late PullToRefreshController pullToRefreshController;
   late double downloadProgress = 0;
@@ -47,6 +49,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
   @override
   void initState() {
     instance = ref.read(humHubFProvider);
+    _oauth = OAuthWebViewHandoff(baseUrl: instance.manifest.startUrl);
     super.initState();
 
     pullToRefreshController = PullToRefreshController(
@@ -223,7 +226,9 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
 
   Future<void> _onLoadStop(InAppWebViewController controller, Uri? url) async {
     // Disable remember me checkbox on login and set def. value to true: check if the page is actually login page, if it is inject JS that hides element
-    if (url!.path.contains('/user/auth/login')) {
+    if (OAuthWebViewHandoff.isLoginPage(url)) {
+      if (await _oauth.onLoginPage(controller, instance.customHeaders)) return;
+      if (!mounted) return;
       WebViewGlobalController.value!.evaluateJavascript(source: "document.querySelector('#login-rememberme').checked=true");
       WebViewGlobalController.value!
           .evaluateJavascript(source: "document.querySelector('#account-login-form > div.form-group.field-login-rememberme').style.display='none';");
@@ -238,6 +243,7 @@ class FlavoredWebViewState extends ConsumerState<WebViewF> with RouteAware {
   }
 
   void _onLoadStart(InAppWebViewController controller, Uri? url) async {
+    if (OAuthWebViewHandoff.isLogoutPage(url)) unawaited(_oauth.onLogout());
     WebViewGlobalController.ajaxSetHeaders(headers: instance.customHeaders);
     WebViewGlobalController.listenToDownloadLinks();
     WebViewGlobalController.listenToLegacyGallery();
