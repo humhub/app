@@ -42,7 +42,7 @@ dependencies:
   flutter_inappwebview: ^6.0.0
   listen_sharing_intent: ^1.9.2
   package_info_plus: ^8.2.1
-  app_links: ^6.3.3
+  app_links: ^7.2.2
   firebase_messaging: ^15.2.7
   firebase_core: ^3.14.0
   flutter_local_notifications: ^18.0.1

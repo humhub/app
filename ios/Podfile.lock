@@ -1,8 +1,6 @@
 PODS:
   - app_badge_plus (1.1.6):
     - Flutter
-  - app_links (0.0.2):
-    - Flutter
   - FirebaseCore (11.15.0):
     - FirebaseCoreInternal (~> 11.15.0)
     - GoogleUtilities/Environment (~> 8.1)
@@ -109,7 +107,6 @@ PODS:
 
 DEPENDENCIES:
   - app_badge_plus (from `.symlinks/plugins/app_badge_plus/ios`)
-  - app_links (from `.symlinks/plugins/app_links/ios`)
   - FirebaseCrashlytics (= 11.15.0)
   - Flutter (from `Flutter`)
   - flutter_file_dialog (from `.symlinks/plugins/flutter_file_dialog/ios`)
@@ -145,8 +142,6 @@ SPEC REPOS:
 EXTERNAL SOURCES:
   app_badge_plus:
     :path: ".symlinks/plugins/app_badge_plus/ios"
-  app_links:
-    :path: ".symlinks/plugins/app_links/ios"
   Flutter:
     :path: Flutter
   flutter_file_dialog:
@@ -170,7 +165,6 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   app_badge_plus: 6a335976213896ae5d35e588f2ecbe89c9f3c845
-  app_links: 3da4c36b46cac3bf24eb897f1a6ce80bda109874
   FirebaseCore: efb3893e5b94f32b86e331e3bd6dadf18b66568e
   FirebaseCoreExtension: edbd30474b5ccf04e5f001470bdf6ea616af2435
   FirebaseCoreInternal: 9afa45b1159304c963da48addb78275ef701c6b4
